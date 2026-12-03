@@ -31,30 +31,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>英语温习 · 按场景刷词</title>
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f5f6f8">
+<meta name="theme-color" content="#f3f6f2">
 <style>
 :root {
-  --bg: #f4f5f7; --panel: #ffffff; --fg: #15171c; --muted: #6b7280;
-  --line: #e6e8ec; --line-soft: #f0f1f4;
-  --accent: #2f6df6; --accent-soft: #e8efff;
+  --bg: #f3f6f2; --panel: #ffffff; --fg: #182820; --muted: #52665c;
+  --line: #d9e4dc; --line-soft: #edf3ee;
+  --accent: #11634f; --accent-soft: #e0f1e8; --accent-ink: #fff;
   --ok: #12864a; --ok-soft: #e6f7ed;
   --fuzzy: #b45309; --fuzzy-soft: #fdf2e3;
   --miss: #c62828; --miss-soft: #fdecec;
   --radius: 18px;
-  --shadow: 0 8px 30px rgba(17, 24, 39, .08);
+  --shadow: 0 10px 30px rgba(23, 54, 40, .07);
   --tap: 52px;
 }
 html[data-theme="dark"] {
-  --bg: #0e1014; --panel: #181b21; --fg: #e9ecf1; --muted: #98a1af;
-  --line: #262b34; --line-soft: #20242c;
-  --accent: #5b8bff; --accent-soft: #1c2740;
+  --bg: #111a17; --panel: #19241f; --fg: #ebf4ef; --muted: #a9bdb1;
+  --line: #34483e; --line-soft: #263730;
+  --accent: #8bdabc; --accent-soft: #243e34; --accent-ink: #102a20;
   --ok: #3ecf7a; --ok-soft: #16301f;
   --fuzzy: #f0a132; --fuzzy-soft: #33260f;
   --miss: #f4706b; --miss-soft: #37191a;
   --shadow: 0 8px 30px rgba(0, 0, 0, .45);
 }
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; color-scheme: light dark; }
+html { -webkit-text-size-adjust: 100%; color-scheme: light; }
 body {
   margin: 0; background: var(--bg); color: var(--fg);
   font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
@@ -84,12 +84,12 @@ code { background: var(--line-soft); border-radius: 5px; padding: 1px 5px; font-
   border: 1px solid var(--line); border-radius: 999px;
   background: var(--panel); color: var(--fg); font-size: 14px; white-space: nowrap;
 }
-.tool.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.tool.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 
 .stage {
   display: flex; flex-direction: column; gap: 14px;
   max-width: 720px; margin: 0 auto;
-  padding: 14px max(14px, env(safe-area-inset-left)) 14px max(14px, env(safe-area-inset-right));
+  padding: 14px max(14px, env(safe-area-inset-right)) 14px max(14px, env(safe-area-inset-left));
 }
 .panel {
   background: var(--panel); border: 1px solid var(--line);
@@ -109,7 +109,7 @@ code { background: var(--line-soft); border-radius: 5px; padding: 1px 5px; font-
 .primary {
   display: inline-flex; align-items: center; justify-content: center;
   min-height: var(--tap); padding: 0 20px; border: none; border-radius: 14px;
-  background: var(--accent); color: #fff; font-size: 16px; font-weight: 600;
+  background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 600;
 }
 .ghost {
   display: inline-flex; align-items: center; justify-content: center;
@@ -136,15 +136,20 @@ code { background: var(--line-soft); border-radius: 5px; padding: 1px 5px; font-
   padding: 0; border: none; border-radius: 0; background: transparent; box-shadow: none;
 }
 .cardbar { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px; }
-.bar { height: 6px; border-radius: 999px; background: var(--line-soft); overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .25s ease; }
+.bar {
+  width: 100%; height: 8px; appearance: none; border: 0;
+  border-radius: 999px; background: var(--line-soft); overflow: hidden;
+}
+.bar::-webkit-progress-bar { background: var(--line-soft); }
+.bar::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
+.bar::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
 .card {
   display: flex; flex-direction: column; justify-content: center; gap: 14px;
   min-height: 46vh; padding: 26px 20px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
   box-shadow: var(--shadow); touch-action: pan-y;
   transition: transform .18s ease, opacity .18s ease, border-color .15s ease;
-  will-change: transform; -webkit-user-select: none; user-select: none;
+  
 }
 .card.dragging { transition: none; }
 .card .face { text-align: center; }
@@ -236,10 +241,43 @@ details.group[open] > summary::before { transform: rotate(90deg); }
   .panel { padding: 22px; }
   .card { min-height: 340px; padding: 36px; }
   .footer { font-size: 13px; }
-  .tool:hover { border-color: var(--accent); color: var(--accent); }
+  .tool:not(.on):hover { border-color: var(--accent); color: var(--accent); }
   .primary:hover { filter: brightness(1.06); }
   .judge .j:hover { border-color: currentColor; }
   details.group > summary:hover { background: var(--line-soft); }
+}
+
+html[data-theme="dark"] { color-scheme: dark; }
+:where(button, a, input, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.topbar {
+  padding-inline: max(16px, env(safe-area-inset-left), calc((100% - 704px) / 2))
+                  max(16px, env(safe-area-inset-right), calc((100% - 704px) / 2));
+}
+.tools { align-items: center; }
+.tool, .chip { min-height: 44px; }
+.brand { letter-spacing: .04em; }
+.stage { padding-top: clamp(18px, 4vw, 34px); }
+.cue { padding: clamp(18px, 5vw, 38px); }
+.cue-title { overflow-wrap: anywhere; }
+.cue-prompt { margin-top: 14px; }
+.panel.cue > .primary.big { background: var(--accent-soft); color: var(--accent); }
+.card { min-height: clamp(220px, 43svh, 340px); overflow-wrap: anywhere; }
+.cardbar > :last-child { text-align: right; }
+.hint { align-self: center; min-height: 44px; }
+.search-label { display: block; margin-bottom: 7px; font-weight: 600; }
+#libList { margin-block: 16px; }
+.libtable td { overflow-wrap: anywhere; }
+@media (max-width: 380px) {
+  .topbar { gap: 5px; }
+  .tools { gap: 4px; }
+  .tool { padding-inline: 8px; }
+  .cue .actions { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>
 </head>
@@ -799,29 +837,32 @@ details.group[open] > summary::before { transform: rotate(90deg); }
 
 <header class="topbar">
   <span class="brand">英语温习</span>
-  <div class="tools">
-    <button id="tab-review" class="tool on" type="button">复习</button>
-    <button id="tab-lib" class="tool" type="button">词库</button>
+  <nav class="tools" aria-label="页面与设置">
+    <button id="tab-review" class="tool on" aria-pressed="true" type="button">复习</button>
+    <button id="tab-lib" class="tool" aria-pressed="false" type="button">词库</button>
     <button id="btn-dir" class="tool" type="button" title="切换出题方向（快捷键 T）">英 → 中</button>
-    <button id="btn-theme" class="tool" type="button" title="切换深色模式（快捷键 D）">🌙</button>
-  </div>
+    <button id="btn-theme" class="tool" aria-label="切换深色模式" type="button" title="切换深色模式（快捷键 D）">🌙</button>
+  </nav>
 </header>
 
 <main class="stage">
-  <section id="reviewView"></section>
+  <section id="reviewView" aria-label="复习"></section>
+  <noscript><p class="panel">启用 JavaScript 后即可使用词库和复习卡片。</p></noscript>
 
-  <section id="libView" hidden>
+  <section id="libView" aria-label="词库" hidden>
     <div class="panel">
-      <input id="q" class="search" type="search" placeholder="搜索英文或中文…" autocomplete="off" spellcheck="false">
+      <label class="search-label" for="q">搜索词库</label>
+      <input id="q" class="search" type="search" placeholder="英文、中文、注解或场景…" autocomplete="off" spellcheck="false">
       <div class="chips" id="chips">
         <button class="chip" data-mask="en" type="button">英文</button>
         <button class="chip" data-mask="zh" type="button">中文</button>
         <button class="chip" data-mask="note" type="button">注解</button>
       </div>
-      <p class="meta" id="libstat">加载中…</p>
+      <p class="meta" id="libstat" role="status">加载中…</p>
       <p class="meta">点暗某一列就会把它模糊掉；模糊状态下点某个词，就能单独看清它。</p>
     </div>
     <div id="libList"></div>
+    <p id="libEmpty" class="panel center" hidden>没有找到符合条件的词条。</p>
     <div class="panel center">
       <button class="ghost" id="btn-reset" type="button">清空本机学习进度</button>
       <p class="meta" id="progstat"></p>
@@ -830,7 +871,7 @@ details.group[open] > summary::before { transform: rotate(90deg); }
 </main>
 
 <footer class="footer">
-  <p>点卡片 / 空格 = 看答案 · 上滑 = 看答案 · 左右滑 = 认识 / 忘记</p>
+  <p>点卡片 / 空格 = 看答案 · 上滑 = 看答案 · 左滑 = 忘记 · 右滑 = 认识</p>
   <p>数字键 1 / 2 / 3 = 忘记 / 模糊 / 认识 · R = 换板块 · T = 换方向 · D = 深色</p>
 </footer>
 
@@ -852,6 +893,7 @@ details.group[open] > summary::before { transform: rotate(90deg); }
   var btnTheme = document.getElementById('btn-theme');
   var libList = document.getElementById('libList');
   var libStat = document.getElementById('libstat');
+  var libEmpty = document.getElementById('libEmpty');
   var progStat = document.getElementById('progstat');
   var qEl = document.getElementById('q');
   var chipsEl = document.getElementById('chips');
@@ -859,7 +901,7 @@ details.group[open] > summary::before { transform: rotate(90deg); }
   var DATA = null;
   var S = {
     group: null, queue: [], total: 0, learned: 0, flipped: false,
-    phase: 'loading', dir: 'en2zh', log: {}
+    phase: 'loading', dir: 'en2zh', log: Object.create(null)
   };
 
   /* ------------------------------------------------------------- 小工具 */
@@ -1057,8 +1099,11 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     document.documentElement.setAttribute('data-theme', theme);
     setSetting('theme', theme);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) { meta.setAttribute('content', theme === 'dark' ? '#0f1115' : '#f5f6f8'); }
-    if (btnTheme) { btnTheme.textContent = theme === 'dark' ? '☀️' : '🌙'; }
+    if (meta) { meta.setAttribute('content', theme === 'dark' ? '#111a17' : '#f3f6f2'); }
+    btnTheme.textContent = theme === 'dark' ? '☀️' : '🌙';
+    var label = theme === 'dark' ? '切换浅色模式' : '切换深色模式';
+    btnTheme.setAttribute('aria-label', label);
+    btnTheme.title = label + '（快捷键 D）';
   }
   function initTheme() {
     var t = setting('theme', '');
@@ -1076,6 +1121,8 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     reviewEl.hidden = false;
     tabReview.classList.add('on');
     tabLib.classList.remove('on');
+    tabReview.setAttribute('aria-pressed', 'true');
+    tabLib.setAttribute('aria-pressed', 'false');
   }
   function showLib() {
     if (!DATA) { return; }
@@ -1083,7 +1130,10 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     libViewEl.hidden = false;
     tabLib.classList.add('on');
     tabReview.classList.remove('on');
+    tabReview.setAttribute('aria-pressed', 'false');
+    tabLib.setAttribute('aria-pressed', 'true');
     if (!libList.innerHTML) { renderLib(); }
+    else { renderProgress(); }
   }
 
   function updateDirButton() {
@@ -1127,8 +1177,9 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     S.total = g.items.length;
     S.learned = 0;
     S.flipped = false;
-    S.log = {};
+    S.log = Object.create(null);
     renderCue();
+    reviewEl.querySelector('h1').focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
 
@@ -1144,11 +1195,11 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     reviewEl.innerHTML =
       '<section class="panel cue">' +
         (g.chapter && g.chapter !== g.name ? '<p class="eyebrow">' + esc(g.chapter) + '</p>' : '') +
-        '<h1 class="cue-title">' + esc(g.name) + '</h1>' +
+        '<h1 class="cue-title" tabindex="-1">' + esc(g.name) + '</h1>' +
         '<p class="cue-prompt">' + esc(prompt) + '</p>' +
         '<p class="meta">' + (st.runs ? '复习过 ' + st.runs + ' 次 · ' : '还没复习过 · ') +
           '共 ' + g.items.length + ' 个说法</p>' +
-        '<button class="primary big" id="cue-reveal" type="button">展开全部 ' + g.items.length + ' 个说法</button>' +
+        '<button class="primary big" id="cue-reveal" type="button" aria-controls="cue-list" aria-expanded="false">展开全部 ' + g.items.length + ' 个说法</button>' +
         '<div class="cue-list" id="cue-list" hidden>' +
           g.items.map(function (it) {
             return '<div class="cue-row"><div class="cue-en">' + esc(it.en) +
@@ -1168,6 +1219,7 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     reveal.addEventListener('click', function () {
       var opened = !list.hidden;
       list.hidden = opened;
+      reveal.setAttribute('aria-expanded', String(!opened));
       reveal.textContent = opened ? '展开全部 ' + g.items.length + ' 个说法' : '收起列表';
     });
     document.getElementById('cue-again').addEventListener('click', function () { pickNew(true); });
@@ -1196,7 +1248,6 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     var back = card.dir === 'en2zh' ? card.item.zh : card.item.en;
     var st = itemStat(S.group.key, card.item.en);
     var retry = card.miss + card.fuzzy;
-    var pct = S.total ? Math.round(S.learned / S.total * 100) : 0;
 
     reviewEl.innerHTML =
       '<section class="panel cardpanel">' +
@@ -1204,19 +1255,19 @@ details.group[open] > summary::before { transform: rotate(90deg); }
           '<span>' + esc(S.group.name) + ' · 已认识 ' + S.learned + '/' + S.total + '</span>' +
           '<span>队列 ' + S.queue.length + (retry ? ' · 本轮第 ' + (retry + 1) + ' 次' : '') + '</span>' +
         '</div>' +
-        '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+        '<progress class="bar" aria-label="本轮认识进度" value="' + S.learned + '" max="' + S.total + '"></progress>' +
         '<div class="card" id="card">' +
           '<div class="face">' +
             '<p class="label">' + frontLabel + '</p>' +
-            '<p class="word">' + esc(front) + '</p>' +
+            '<p class="word" lang="' + (card.dir === 'en2zh' ? 'en' : 'zh-CN') + '">' + esc(front) + '</p>' +
           '</div>' +
-          '<div class="answer" id="answer" hidden>' +
+          '<div class="answer" id="answer" tabindex="-1" hidden>' +
             '<p class="label">' + backLabel + '</p>' +
-            '<p class="word small">' + esc(back) + '</p>' +
+            '<p class="word small" lang="' + (card.dir === 'en2zh' ? 'zh-CN' : 'en') + '">' + esc(back) + '</p>' +
             (card.item.phonetic ? '<p class="phon">' + esc(card.item.phonetic) + '</p>' : '') +
             (card.item.note ? '<p class="note">' + esc(card.item.note) + '</p>' : '') +
           '</div>' +
-          '<p class="hint" id="hint">点击卡片 / 空格 / 上滑 → 显示答案</p>' +
+          '<button class="ghost hint" id="hint" type="button" aria-controls="answer">显示答案</button>' +
         '</div>' +
         '<div class="judge" hidden>' +
           '<button class="j miss" data-level="miss" type="button">忘记<kbd>1</kbd></button>' +
@@ -1229,6 +1280,7 @@ details.group[open] > summary::before { transform: rotate(90deg); }
       '</section>';
 
     bindCard();
+    if (!reviewEl.hidden) { document.getElementById('hint').focus({ preventScroll: true }); }
   }
 
   function flipCard() {
@@ -1238,6 +1290,7 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     var h = document.getElementById('hint');
     var j = reviewEl.querySelector('.judge');
     if (a) { a.hidden = false; }
+    if (h && document.activeElement === h) { a.focus({ preventScroll: true }); }
     if (h) { h.hidden = true; }
     if (j) { j.hidden = false; }
   }
@@ -1263,6 +1316,8 @@ details.group[open] > summary::before { transform: rotate(90deg); }
   function finishGroup() {
     S.phase = 'done';
     recordGroup(S.group.key);
+    var count = libList.querySelector('[data-group-key="' + encodeURIComponent(S.group.key) + '"]');
+    if (count) { count.textContent = groupSummary(S.group); }
 
     var rows = Object.keys(S.log).map(function (k) { return S.log[k]; });
     var easy = rows.filter(function (r) { return r.miss === 0 && r.fuzzy === 0; }).length;
@@ -1272,7 +1327,7 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     reviewEl.innerHTML =
       '<section class="panel center">' +
         '<p class="done-emoji">✅</p>' +
-        '<h1 class="cue-title">' + esc(S.group.name) + ' 完成</h1>' +
+        '<h1 class="cue-title" tabindex="-1">' + esc(S.group.name) + ' 完成</h1>' +
         '<p class="meta">共 ' + rows.length + ' 个说法 · 一次就认识 ' + easy + ' 个' +
           (hard.length ? ' · 需要加强 ' + hard.length + ' 个' : ' · 全部一次通过') + '</p>' +
         (hard.length
@@ -1292,7 +1347,11 @@ details.group[open] > summary::before { transform: rotate(90deg); }
 
     document.getElementById('do-next').addEventListener('click', function () { pickNew(true); });
     document.getElementById('do-again').addEventListener('click', function () { startGroup(S.group); });
-    document.getElementById('do-lib').addEventListener('click', showLib);
+    document.getElementById('do-lib').addEventListener('click', function () {
+      showLib();
+      qEl.focus();
+    });
+    reviewEl.querySelector('h1').focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
 
@@ -1302,6 +1361,7 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     var cardEl = document.getElementById('card');
     if (!cardEl) { return; }
 
+    document.getElementById('hint').addEventListener('click', flipCard);
     cardEl.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('button')) { return; }
       flipCard();
@@ -1370,14 +1430,20 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     document.body.classList.toggle('mask-note', !MASKS.note);
     setSetting('masks', MASKS);
     Array.prototype.forEach.call(chipsEl.querySelectorAll('.chip'), function (c) {
-      c.classList.toggle('off', !MASKS[c.getAttribute('data-mask')]);
+      var visible = MASKS[c.getAttribute('data-mask')];
+      c.classList.toggle('off', !visible);
+      c.setAttribute('aria-pressed', String(visible));
     });
   }
 
+  function groupSummary(g) {
+    var runs = groupStat(g.key).runs;
+    return g.items.length + ' 个' + (runs ? ' · 复习过 ' + runs + ' 次' : '');
+  }
+
   function groupHtml(g) {
-    var st = groupStat(g.key);
     var rows = g.items.map(function (it) {
-      var s = (it.en + ' ' + it.zh + ' ' + it.note).toLowerCase();
+      var s = [g.chapter, g.name, it.en, it.zh, it.phonetic, it.note].join(' ').toLowerCase();
       return '<tr class="item" data-s="' + esc(s) + '">' +
         '<td class="c-en">' + esc(it.en) +
           (it.phonetic ? ' <span class="phon">' + esc(it.phonetic) + '</span>' : '') + '</td>' +
@@ -1386,7 +1452,7 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     }).join('');
     return '<details class="group">' +
       '<summary><span class="g-name">' + esc(g.name) + '</span>' +
-        '<span class="g-meta">' + g.items.length + ' 个' + (st.runs ? ' · 复习过 ' + st.runs + ' 次' : '') + '</span>' +
+        '<span class="g-meta" data-group-key="' + encodeURIComponent(g.key) + '">' + groupSummary(g) + '</span>' +
       '</summary>' +
       (g.prompt ? '<p class="g-prompt">提示：' + esc(g.prompt) + '</p>' : '') +
       '<div class="g-actions"><a class="ghost small" href="#group=' + encodeURIComponent(g.key) + '">复习这一组</a></div>' +
@@ -1398,13 +1464,17 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     var multi = DATA.docs.length > 1;
     var html = '';
     DATA.docs.forEach(function (doc) {
+      html += '<div class="library-doc">';
       if (multi) { html += '<h2 class="filetitle">' + esc(doc.title) + '</h2>'; }
       doc.chapters.forEach(function (ch) {
+        html += '<div class="library-chapter">';
         if (!(ch.groups.length === 1 && ch.groups[0].name === ch.name)) {
           html += '<h3 class="chapter">' + esc(ch.name) + '</h3>';
         }
         ch.groups.forEach(function (g) { html += groupHtml(g); });
+        html += '</div>';
       });
+      html += '</div>';
     });
     libList.innerHTML = html;
     filterLib();
@@ -1419,24 +1489,36 @@ details.group[open] > summary::before { transform: rotate(90deg); }
 
   function filterLib() {
     var raw = (qEl.value || '').trim();
-    var q = raw.toLowerCase();
+    var terms = raw ? raw.toLowerCase().split(/\s+/) : [];
     var groups = libList.querySelectorAll('details.group');
     var shown = 0, total = 0;
+    var searching = terms.length > 0;
 
     Array.prototype.forEach.call(groups, function (d) {
       var hit = 0;
       Array.prototype.forEach.call(d.querySelectorAll('tr.item'), function (r) {
         total++;
-        var ok = !q || (r.getAttribute('data-s') || '').indexOf(q) >= 0;
+        var text = r.getAttribute('data-s');
+        var ok = terms.every(function (term) { return text.indexOf(term) >= 0; });
         r.hidden = !ok;
         if (ok) { hit++; }
       });
       d.hidden = hit === 0;
-      if (q) { d.open = hit > 0; }
+      if (searching) {
+        if (!d.hasAttribute('data-was-open')) { d.setAttribute('data-was-open', String(d.open)); }
+        d.open = hit > 0;
+      } else if (d.hasAttribute('data-was-open')) {
+        d.open = d.getAttribute('data-was-open') === 'true';
+        d.removeAttribute('data-was-open');
+      }
       shown += hit;
     });
 
-    libStat.textContent = q
+    Array.prototype.forEach.call(libList.querySelectorAll('.library-chapter, .library-doc'), function (section) {
+      section.hidden = !section.querySelector('details.group:not([hidden])');
+    });
+    libEmpty.hidden = shown > 0;
+    libStat.textContent = searching
       ? '搜索「' + raw + '」：命中 ' + shown + ' / ' + total + ' 个词'
       : '共 ' + groups.length + ' 个板块 · ' + total + ' 个词';
   }
@@ -1472,7 +1554,9 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     if (h.indexOf('#lib') === 0) { if (DATA) { showLib(); return true; } return false; }
     var m = /group=([^&]+)/.exec(h);
     if (m) {
-      var g = findGroup(decodeURIComponent(m[1]));
+      var key;
+      try { key = decodeURIComponent(m[1]); } catch (e) { return false; }
+      var g = findGroup(key);
       if (g) {
         try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
         startGroup(g);
@@ -1486,7 +1570,8 @@ details.group[open] > summary::before { transform: rotate(90deg); }
     initTheme();
     initMasks();
     showReview();
-    S.dir = setting('direction', 'en2zh');
+    var direction = setting('direction', 'en2zh');
+    if (DIRS.some(function (d) { return d.id === direction; })) { S.dir = direction; }
     updateDirButton();
 
     // 直接读页面里那一段 <script type="text/markdown"> 词库
@@ -1522,14 +1607,21 @@ details.group[open] > summary::before { transform: rotate(90deg); }
   }
 
   document.addEventListener('keydown', function (e) {
-    var tag = (e.target && e.target.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea') { return; }
+    if (e.defaultPrevented || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) { return; }
+    var target = e.target;
+    if (target.isContentEditable || (target.closest && target.closest('input, textarea, select'))) { return; }
+    if (e.repeat) { return; }
     if (e.key === 'd' || e.key === 'D') { toggleTheme(); return; }
     if (e.key === 't' || e.key === 'T') { cycleDir(); return; }
     if (reviewEl.hidden) { return; }
 
     if (S.phase === 'card') {
-      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); return; }
+      if (e.key === ' ' || e.key === 'Enter') {
+        if (S.flipped || (target.closest && target.closest('button, a, summary'))) { return; }
+        e.preventDefault();
+        flipCard();
+        return;
+      }
       if (S.flipped) {
         if (e.key === '1') { judge('miss'); return; }
         if (e.key === '2') { judge('fuzzy'); return; }
