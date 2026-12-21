@@ -284,7 +284,63 @@ html[data-theme="dark"] { color-scheme: dark; }
 }
 #review-nav { margin: 0; }
 #review-nav > button { flex: 0 1 auto; }
+.scene-picker { margin-top: 14px; }
+.scene-picker h2 { margin: 0 0 14px; font-size: 1.2rem; }
+.scene-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
 #storage-warning { color: var(--fg); }
+#settings-dialog {
+  width: min(580px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(14px, 4vw, 22px);
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+#settings-dialog::backdrop { background: rgb(10 22 16 / .58); }
+.settings-header, .settings-appearance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.settings-header h2, .settings-section h3 { margin: 0; }
+.settings-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.remember-token { display: flex; align-items: center; gap: 8px; margin-top: 12px; min-height: 44px; }
+.remember-token input { width: 18px; height: 18px; accent-color: var(--accent); }
+#sync-status { overflow-wrap: anywhere; }
+#top-sync-status {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: max(12px, env(safe-area-inset-right), calc((100% - 704px) / 2));
+  max-width: min(420px, calc(100% - 24px));
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+#top-sync-status:empty { padding: 0; border: 0; box-shadow: none; }
+#top-sync-button { width: 44px; padding: 0; color: var(--accent); }
+#top-sync-button:not(:disabled):hover { background: var(--accent-soft); }
+#top-sync-button:disabled { opacity: .65; }
+.sync-symbol { display: block; width: 21px; height: 21px; flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #top-sync-button:disabled .sync-symbol { animation: sync-pulse .85s ease-in-out infinite alternate; }
+}
+@keyframes sync-pulse { from { opacity: .45; } to { opacity: 1; } }
 </style>
 </head>
 <body>
@@ -897,9 +953,16 @@ html[data-theme="dark"] { color-scheme: dark; }
   <nav class="tools" aria-label="页面与设置">
     <button id="tab-review" class="tool on" aria-pressed="true" type="button">复习</button>
     <button id="tab-lib" class="tool" aria-pressed="false" type="button">词库</button>
-    <button id="btn-dir" class="tool" type="button" title="切换出题方向（快捷键 T）">英 → 中</button>
-    <button id="btn-theme" class="tool" aria-label="切换深色模式" type="button" title="切换深色模式（快捷键 D）">🌙</button>
+    <button id="btn-dir" class="tool" type="button" title="切换出题方向（快捷键 T）">混合出题</button>
+    <button id="top-sync-button" class="tool" type="button" aria-label="立即同步" title="立即同步">
+      <svg class="sync-symbol" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/>
+      </svg>
+    </button>
+    <button id="btn-settings" class="tool" type="button" aria-haspopup="dialog" aria-controls="settings-dialog">设置</button>
   </nav>
+  <p id="top-sync-status" role="status"></p>
 </header>
 
 <main class="stage">
@@ -937,6 +1000,45 @@ html[data-theme="dark"] { color-scheme: dark; }
   </section>
 </main>
 
+<dialog id="settings-dialog" aria-labelledby="settings-heading">
+  <div class="settings-header">
+    <h2 id="settings-heading">设置</h2>
+    <form method="dialog"><button class="ghost small" type="submit" autofocus>关闭</button></form>
+  </div>
+  <section class="settings-section settings-appearance" aria-labelledby="appearance-heading">
+    <div>
+      <h3 id="appearance-heading">外观</h3>
+      <p class="meta" id="theme-status"></p>
+    </div>
+    <button id="btn-theme" class="ghost" type="button" title="切换昼夜模式（快捷键 D）">切换昼夜模式</button>
+  </section>
+    <section class="settings-section" aria-labelledby="sync-heading">
+      <h3 id="sync-heading">GitHub 同步</h3>
+      <p class="meta">两台设备填同一个私有仓库。复习后点「立即同步」，另一台打开后再点一次。</p>
+      <form id="github-sync" autocomplete="off">
+        <div class="scene-fields">
+          <div>
+            <label class="search-label" for="sync-repo">私有仓库</label>
+            <input id="sync-repo" class="search" type="text" placeholder="用户名/english-review-sync" autocapitalize="off" spellcheck="false" required>
+          </div>
+          <div>
+            <label class="search-label" for="sync-token">细粒度访问令牌</label>
+            <input id="sync-token" class="search" type="password" placeholder="github_pat_…" spellcheck="false" autocomplete="off" required>
+          </div>
+        </div>
+        <label class="remember-token" for="sync-remember">
+          <input type="checkbox" id="sync-remember" checked>
+          <span>同步成功后在此设备记住令牌</span>
+        </label>
+        <div class="actions wrap">
+          <button id="sync-button" class="primary" type="submit">立即同步</button>
+          <button id="sync-forget" class="ghost" type="button">忘记令牌</button>
+        </div>
+      </form>
+      <p id="sync-status" class="meta" role="status"></p>
+    </section>
+</dialog>
+
 <footer class="footer">
   <p>点卡片 / 空格 = 看答案 · 上滑 = 看答案 · 左滑 = 忘记 · 右滑 = 认识</p>
   <p>数字键 1 / 2 / 3 = 忘记 / 模糊 / 认识 · R = 换板块 · T = 换方向 · D = 深色</p>
@@ -958,6 +1060,7 @@ html[data-theme="dark"] { color-scheme: dark; }
   var tabLib = document.getElementById('tab-lib');
   var btnDir = document.getElementById('btn-dir');
   var btnTheme = document.getElementById('btn-theme');
+  var settingsDialog = document.getElementById('settings-dialog');
   var libList = document.getElementById('libList');
   var libStat = document.getElementById('libstat');
   var libEmpty = document.getElementById('libEmpty');
@@ -968,7 +1071,7 @@ html[data-theme="dark"] { color-scheme: dark; }
   var DATA = null;
   var S = {
     group: null, queue: [], total: 0, learned: 0, flipped: false,
-    phase: 'loading', dir: 'en2zh', log: Object.create(null)
+    phase: 'loading', dir: 'mix', scene: null, log: Object.create(null)
   };
 
   /* ------------------------------------------------------------- 小工具 */
@@ -985,7 +1088,8 @@ html[data-theme="dark"] { color-scheme: dark; }
   /* ------------------------------------------------------- 本机进度存储 */
 
   var STORE_KEY = 'engReview.v2';
-  var LEGACY_KEY = 'engReview.v1';
+  var LEGACY_STORE_KEY = 'engReview.v1';
+  var PREVIEW_STORE_KEY = 'engReview.syncTest.v2';
   var INTERVALS = [3, 7, 14, 30, 60];
   var BATCH_SIZE = 20;
   var cache;
@@ -997,11 +1101,25 @@ html[data-theme="dark"] { color-scheme: dark; }
   function store() {
     if (cache) { return cache; }
     var current = readStore(STORE_KEY);
-    if (current && current.version === 2) { cache = current; return cache; }
+    if (current && current.version === 2) {
+      cache = current;
+    } else {
+      var old = readStore(LEGACY_STORE_KEY);
+      cache = { version: 2, groups: {}, items: {}, settings: (old && old.settings) || {} };
+      if (old) { mergeProgress(migrateLegacy(old)); }
+    }
 
-    var old = readStore(LEGACY_KEY);
-    cache = { version: 2, groups: {}, items: {}, settings: (old && old.settings) || {} };
-    if (old) { mergeProgress(migrateLegacy(old)); }
+    if (!cache.settings.previewMigrated) {
+      var preview = readStore(PREVIEW_STORE_KEY);
+      if (preview && preview.version === 2 && preview.items && preview.groups) {
+        mergeProgress(preview);
+        var settings = preview.settings || {};
+        ['theme', 'direction', 'testSyncRepo', 'rememberSyncToken'].forEach(function (key) {
+          if (Object.prototype.hasOwnProperty.call(settings, key)) { cache.settings[key] = settings[key]; }
+        });
+      }
+      cache.settings.previewMigrated = true;
+    }
     return cache;
   }
 
@@ -1326,9 +1444,9 @@ html[data-theme="dark"] { color-scheme: dark; }
     setSetting('theme', theme);
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) { meta.setAttribute('content', theme === 'dark' ? '#111a17' : '#f3f6f2'); }
-    btnTheme.textContent = theme === 'dark' ? '☀️' : '🌙';
-    var label = theme === 'dark' ? '切换浅色模式' : '切换深色模式';
-    btnTheme.setAttribute('aria-label', label);
+    var label = theme === 'dark' ? '切换到白天模式' : '切换到夜晚模式';
+    document.getElementById('theme-status').textContent = theme === 'dark' ? '当前为夜晚模式' : '当前为白天模式';
+    btnTheme.textContent = label;
     btnTheme.title = label + '（快捷键 D）';
   }
   function initTheme() {
@@ -1395,14 +1513,22 @@ html[data-theme="dark"] { color-scheme: dark; }
     return due.sort(function (a, b) { return a.dueAt - b.dueAt; });
   }
 
-  function showHome() {
+  function showHome(moveFocus) {
     if (!DATA || !DATA.groups.length) { return; }
     S.phase = 'home';
     S.group = null;
+    S.scene = null;
     S.queue = [];
     showReview();
     var count = dueCards(Date.now()).length;
     var practiced = DATA.groups.filter(function (g) { return !g.practice; });
+    var scenes = [];
+    DATA.docs.forEach(function (doc) {
+      doc.chapters.forEach(function (chapter) {
+        var groups = chapter.groups.filter(function (group) { return !group.practice; });
+        if (groups.length) { scenes.push({ name: chapter.name, groups: groups }); }
+      });
+    });
     var done = practiced.filter(function (g) { return groupStat(g.key).runs > 0; }).length;
     reviewEl.innerHTML =
       '<section class="panel cue">' +
@@ -1413,13 +1539,29 @@ html[data-theme="dark"] { color-scheme: dark; }
           '已复习板块 ' + done + ' / ' + practiced.length + '</p>' +
         '<div class="actions wrap">' +
           (count ? '<button class="primary" id="start-due" type="button">开始今日复习</button>' : '') +
-          '<button class="' + (count ? 'ghost' : 'primary') + '" id="start-scene" type="button">按场景复习</button>' +
+          (scenes.length ? '<button class="' + (count ? 'ghost' : 'primary') + '" id="start-scene" type="button">随机抽一个板块</button>' : '') +
           (DATA.practice ? '<button class="ghost" id="start-practice" type="button">咖啡店口语自测</button>' : '') +
         '</div>' +
-      '</section>';
+      '</section>' + (scenes.length ?
+        '<form id="scene-picker" class="panel scene-picker" aria-labelledby="scene-heading">' +
+          '<h2 id="scene-heading">选择词库复习</h2>' +
+          '<div class="scene-fields">' +
+            '<div><label class="search-label" for="scene-select">场景</label>' +
+              '<select id="scene-select" class="search">' +
+                scenes.map(function (scene, index) {
+                  return '<option value="' + index + '">' + esc(scene.name) + '</option>';
+                }).join('') +
+              '</select></div>' +
+            '<div><label class="search-label" for="group-select">板块</label>' +
+              '<select id="group-select" class="search"></select></div>' +
+          '</div>' +
+          '<div class="actions"><button class="primary" type="submit">开始所选复习</button></div>' +
+        '</form>' : '');
+    if (scenes.length) { bindScenePicker(scenes); }
     var dueButton = document.getElementById('start-due');
     if (dueButton) { dueButton.addEventListener('click', startDue); }
-    document.getElementById('start-scene').addEventListener('click', function () { pickNew(false); });
+    var random = document.getElementById('start-scene');
+    if (random) { random.addEventListener('click', function () { pickNew(false); }); }
     var practice = document.getElementById('start-practice');
     if (practice) {
       practice.addEventListener('click', function () {
@@ -1427,8 +1569,39 @@ html[data-theme="dark"] { color-scheme: dark; }
         startCards();
       });
     }
-    reviewEl.querySelector('h1').focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    if (moveFocus !== false) {
+      reviewEl.querySelector('h1').focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function bindScenePicker(scenes) {
+    var form = document.getElementById('scene-picker');
+    var sceneSelect = document.getElementById('scene-select');
+    var groupSelect = document.getElementById('group-select');
+
+    function updateGroups() {
+      var groups = scenes[sceneSelect.value].groups;
+      var count = groups.reduce(function (total, group) { return total + group.items.length; }, 0);
+      groupSelect.innerHTML = '<option value="">整个场景（' + count + ' 张）</option>' +
+        groups.map(function (group, index) {
+          return '<option value="' + index + '">' + esc(group.name) + '（' + group.items.length + ' 张）</option>';
+        }).join('');
+    }
+
+    sceneSelect.addEventListener('change', updateGroups);
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      S.scene = scenes[sceneSelect.value];
+      if (groupSelect.value !== '') { startGroup(S.scene.groups[groupSelect.value]); return; }
+      S.group = null;
+      var queue = [];
+      S.scene.groups.forEach(function (group) {
+        group.items.forEach(function (item) { queue.push(makeCard(group, item)); });
+      });
+      beginCards(queue);
+    });
+    updateGroups();
   }
 
   function makeCard(group, item) {
@@ -1457,7 +1630,7 @@ html[data-theme="dark"] { color-scheme: dark; }
 
 
   function pickGroup(excludeKey) {
-    var all = DATA.groups.filter(function (g) { return !g.practice; });
+    var all = S.scene ? S.scene.groups : DATA.groups.filter(function (g) { return !g.practice; });
     if (!all.length) { return null; }
     var fresh = all.filter(function (g) { return groupStat(g.key).runs === 0; });
     var pool = fresh.length ? fresh : all.slice();
@@ -1608,11 +1781,13 @@ html[data-theme="dark"] { color-scheme: dark; }
 
   function finishGroup() {
     S.phase = 'done';
-    if (S.group) {
-      recordGroup(S.group.key);
-      var count = libList.querySelector('[data-group-key="' + encodeURIComponent(S.group.key) + '"]');
-      if (count) { count.textContent = groupSummary(S.group); }
-    }
+    var finished = S.group ? [S.group] : (S.scene ? S.scene.groups : []);
+    finished.forEach(function (group) {
+      recordGroup(group.key);
+      var count = libList.querySelector('[data-group-key="' + encodeURIComponent(group.key) + '"]');
+      if (count) { count.textContent = groupSummary(group); }
+    });
+    var title = S.group ? S.group.name : (S.scene ? S.scene.name : '今日复习');
 
     var rows = Object.keys(S.log).map(function (k) { return S.log[k]; });
     var easy = rows.filter(function (r) { return r.miss === 0 && r.fuzzy === 0; }).length;
@@ -1622,7 +1797,7 @@ html[data-theme="dark"] { color-scheme: dark; }
     reviewEl.innerHTML =
       '<section class="panel center">' +
         '<p class="done-emoji">✅</p>' +
-        '<h1 class="cue-title" tabindex="-1">' + (S.group ? esc(S.group.name) : '今日复习') + ' · 本轮完成</h1>' +
+        '<h1 class="cue-title" tabindex="-1">' + esc(title) + ' · 本轮完成</h1>' +
         '<p class="meta">共 ' + rows.length + ' 个说法 · 一次就认识 ' + easy + ' 个' +
           (hard.length ? ' · 需要加强 ' + hard.length + ' 个' : ' · 全部一次通过') + '</p>' +
         (hard.length
@@ -1637,7 +1812,7 @@ html[data-theme="dark"] { color-scheme: dark; }
           (S.group
             ? '<button class="primary" id="do-next" type="button">再抽一个板块</button>' +
               '<button class="ghost" id="do-again" type="button">重学本组</button>'
-            : (dueCards(Date.now()).length
+            : (!S.scene && dueCards(Date.now()).length
               ? '<button class="primary" id="do-next" type="button">继续今日复习</button>' : '')) +
           '<button class="ghost" id="do-home" type="button">返回首页</button>' +
           '<button class="ghost" id="do-lib" type="button">看词库</button>' +
@@ -1873,6 +2048,7 @@ html[data-theme="dark"] { color-scheme: dark; }
       var g = findGroup(key);
       if (g) {
         try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+        S.scene = null;
         startGroup(g);
         return true;
       }
@@ -1895,7 +2071,7 @@ html[data-theme="dark"] { color-scheme: dark; }
     DATA = buildData(results);
     initTheme();
     initMasks();
-    var direction = setting('direction', 'en2zh');
+    var direction = setting('direction', 'mix');
     if (DIRS.some(function (d) { return d.id === direction; })) { S.dir = direction; }
     updateDirButton();
     showReview();
@@ -1932,6 +2108,7 @@ html[data-theme="dark"] { color-scheme: dark; }
     if (target.isContentEditable || (target.closest && target.closest('input, textarea, select'))) { return; }
     if (e.repeat) { return; }
     if (e.key === 'd' || e.key === 'D') { toggleTheme(); return; }
+    if (settingsDialog.open) { return; }
     if (e.key === 't' || e.key === 'T') { cycleDir(); return; }
     if (reviewEl.hidden) { return; }
 
@@ -1960,9 +2137,225 @@ html[data-theme="dark"] { color-scheme: dark; }
   });
   tabLib.addEventListener('click', showLib);
   btnTheme.addEventListener('click', toggleTheme);
+  document.getElementById('btn-settings').addEventListener('click', function () {
+    settingsDialog.showModal();
+  });
   btnDir.addEventListener('click', cycleDir);
 
   boot();
+
+  var syncForm = document.getElementById('github-sync');
+  var syncRepo = document.getElementById('sync-repo');
+  var syncToken = document.getElementById('sync-token');
+  var syncButton = document.getElementById('sync-button');
+  var topSyncButton = document.getElementById('top-sync-button');
+  var topSyncStatus = document.getElementById('top-sync-status');
+  var topSyncTimer;
+  var syncStatus = document.getElementById('sync-status');
+  var syncRemember = document.getElementById('sync-remember');
+  // The existing credential slot also lets the settings screen forget a saved credential from the previous page.
+  var SYNC_TOKEN_KEY = 'engReview.syncTest.token';
+  var syncNeedsRefresh = false;
+
+  function storeSyncToken(value) {
+    try {
+      if (value) { localStorage.setItem(SYNC_TOKEN_KEY, JSON.stringify(value)); }
+      else { localStorage.removeItem(SYNC_TOKEN_KEY); }
+      return true;
+    } catch (error) { return false; }
+  }
+
+  function rememberedSyncToken() {
+    return readStore(SYNC_TOKEN_KEY);
+  }
+
+  function encodeProgress(text) {
+    var bytes = new TextEncoder().encode(text);
+    if (bytes.length >= 1000000) { throw new Error('进度文件过大，请先导出备份。'); }
+    var binary = '';
+    for (var i = 0; i < bytes.length; i += 8192) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    return btoa(binary);
+  }
+
+  function decodeProgress(data) {
+    if (data.type !== 'file' || data.encoding !== 'base64' || typeof data.content !== 'string') {
+      throw new Error('云端文件无法读取。');
+    }
+    var binary = atob(data.content.replace(/\s/g, ''));
+    return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binary, function (c) {
+      return c.charCodeAt(0);
+    }));
+  }
+
+  function readCloudProgress(text) {
+    var data;
+    try { data = JSON.parse(text); } catch (error) { throw new Error('云端进度不是有效的 JSON。'); }
+    if (!data || data.format !== 'engReview' || data.version !== 2) {
+      throw new Error('云端文件格式不匹配，请核对私有仓库。');
+    }
+    var fields = { groups: ['runs', 'lastAt'], items: ['ok', 'fuzzy', 'miss', 'lastAt', 'streak', 'dueAt'] };
+    var clean = { format: 'engReview', version: 2, groups: Object.create(null), items: Object.create(null) };
+    Object.keys(fields).forEach(function (type) {
+      if (!data[type] || typeof data[type] !== 'object' || Array.isArray(data[type])) {
+        throw new Error('云端进度缺少有效的学习记录。');
+      }
+      Object.keys(data[type]).forEach(function (key) {
+        var record = data[type][key];
+        if (!validRecord(record, fields[type]) || (type === 'items' && record.streak > INTERVALS.length)) {
+          throw new Error('云端进度包含无法识别的记录。');
+        }
+        clean[type][key] = {};
+        fields[type].forEach(function (field) { clean[type][key][field] = record[field]; });
+      });
+    });
+    return clean;
+  }
+
+  function githubError(response) {
+    if (response.status === 401) { return new Error('GitHub 令牌无效或已过期。'); }
+    if (response.status === 403 || response.status === 404) {
+      return new Error('GitHub 拒绝访问。请核对仓库名称和令牌的 Contents 读写权限。');
+    }
+    return new Error('GitHub 返回 HTTP ' + response.status + '，请稍后重试。');
+  }
+
+  async function syncProgress(repo, token) {
+    var root = 'https://api.github.com/repos/' + repo.split('/').map(encodeURIComponent).join('/');
+    // Reuse the existing cloud file so deploying this page does not split learning history.
+    var file = root + '/contents/english-review-test-progress.json';
+    var headers = {
+      Accept: 'application/vnd.github+json',
+      Authorization: 'Bearer ' + token,
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+    function request(url, options) {
+      return fetch(url, Object.assign({ headers: headers, cache: 'no-store', redirect: 'error' }, options));
+    }
+
+    var repository = await request(root);
+    if (!repository.ok) { throw githubError(repository); }
+    if (!(await repository.json()).private) { throw new Error('同步仅支持私有仓库。'); }
+
+    for (var attempt = 0; attempt < 3; attempt++) {
+      var response = await request(file);
+      var sha;
+      var cloud = { format: 'engReview', version: 2, groups: {}, items: {} };
+      if (response.ok) {
+        var resource = await response.json();
+        if (typeof resource.sha !== 'string' || !resource.sha) { throw new Error('云端文件缺少版本信息。'); }
+        sha = resource.sha;
+        cloud = readCloudProgress(decodeProgress(resource));
+      } else if (response.status !== 404) {
+        throw githubError(response);
+      }
+
+      var upload = 0;
+      var download = mergeProgress(readBackup(JSON.stringify(cloud)));
+      if (download && !saveStore()) { throw new Error('浏览器无法保存同步下来的进度。'); }
+      ['groups', 'items'].forEach(function (type) {
+        var local = store()[type];
+        Object.keys(local).forEach(function (key) {
+          var remote = cloud[type][key];
+          if (!remote || local[key].lastAt > remote.lastAt) {
+            cloud[type][key] = local[key];
+            upload++;
+          }
+        });
+      });
+
+      if (!upload) { return download ? '同步成功，收到 ' + download + ' 条进度。' : '已检查，暂无进度需要同步。'; }
+      var payload = { message: 'Update learning progress', content: encodeProgress(JSON.stringify(cloud)) };
+      if (sha) { payload.sha = sha; }
+      var written = await request(file, {
+        method: 'PUT',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+        body: JSON.stringify(payload)
+      });
+      if (written.ok) { return '同步成功，上传 ' + upload + ' 条进度。'; }
+      if (written.status !== 409 && written.status !== 422) { throw githubError(written); }
+      if (attempt === 2) { throw githubError(written); }
+    }
+  }
+
+  syncRepo.value = setting('testSyncRepo', '');
+  syncRemember.checked = setting('rememberSyncToken', true);
+  var savedSyncToken = rememberedSyncToken();
+  if (syncRemember.checked && savedSyncToken && savedSyncToken.repo === syncRepo.value &&
+      typeof savedSyncToken.token === 'string') {
+    syncToken.value = savedSyncToken.token;
+  }
+
+  syncRemember.addEventListener('change', function () {
+    setSetting('rememberSyncToken', syncRemember.checked);
+    if (!syncRemember.checked && !storeSyncToken(null)) {
+      syncStatus.textContent = '浏览器暂时无法清除已保存的令牌。';
+    }
+  });
+  document.getElementById('sync-forget').addEventListener('click', function () {
+    syncToken.value = '';
+    syncStatus.textContent = storeSyncToken(null) ? '已忘记此设备的令牌。' : '浏览器暂时无法清除已保存的令牌。';
+  });
+  settingsDialog.addEventListener('close', function () {
+    if (syncNeedsRefresh && S.phase === 'home' && !reviewEl.hidden) { showHome(false); }
+    syncNeedsRefresh = false;
+  });
+  function showSyncStatus(message, fromTop, finished) {
+    syncStatus.textContent = message;
+    if (!fromTop) { return; }
+    clearTimeout(topSyncTimer);
+    topSyncStatus.textContent = message;
+    if (finished) {
+      topSyncTimer = setTimeout(function () { topSyncStatus.textContent = ''; }, 6500);
+    }
+  }
+
+  async function startSync(fromTop) {
+    if (syncButton.disabled) { return; }
+    var repo = syncRepo.value.trim();
+    var token = syncToken.value.trim();
+    var invalidField = !/^[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(repo) ? syncRepo :
+      (!/^github_pat_[a-z0-9_]+$/i.test(token) ? syncToken : null);
+    if (invalidField) {
+      if (fromTop) { settingsDialog.showModal(); }
+      syncStatus.textContent = '请填写 用户名/私有仓库名 和 GitHub 细粒度访问令牌。';
+      invalidField.focus();
+      return;
+    }
+    syncButton.disabled = true;
+    topSyncButton.disabled = true;
+    showSyncStatus('正在同步…', fromTop, false);
+    setSetting('testSyncRepo', repo);
+    try {
+      var result = await syncProgress(repo, token);
+      if (syncRemember.checked && syncToken.value.trim() === token && syncRepo.value.trim() === repo &&
+          !storeSyncToken({ repo: repo, token: token })) {
+        result += ' 浏览器暂时无法记住令牌。';
+      }
+      showSyncStatus(result, fromTop, true);
+      if (settingsDialog.open) { syncNeedsRefresh = true; }
+      else if (S.phase === 'home' && !reviewEl.hidden) { showHome(false); }
+      renderProgress();
+      libList.querySelectorAll('[data-group-key]').forEach(function (label) {
+        var group = findGroup(decodeURIComponent(label.dataset.groupKey));
+        if (group) { label.textContent = groupSummary(group); }
+      });
+    } catch (error) {
+      var message = error instanceof TypeError ? '连接 GitHub 失败，请检查网络后重试。' : error.message;
+      showSyncStatus(message, fromTop, true);
+    } finally {
+      syncButton.disabled = false;
+      topSyncButton.disabled = false;
+    }
+  }
+
+  topSyncButton.addEventListener('click', function () { startSync(true); });
+  syncForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    startSync(false);
+  });
+
 })();
 </script>
 </body>
