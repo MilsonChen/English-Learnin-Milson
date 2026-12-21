@@ -15,6 +15,7 @@
       | 英文 | 中文翻译 | 注解 |    一行一张卡，表格要有表头行和 --- 分隔行
     想给某个板块加一句开场提问，就在 ### 下面加一行：
       > 提示：煎蛋有哪几种做法？
+    口语题也能放进场景：在对应板块下加「> 题型：口语」，这组卡片会固定用中 → 英出题。
     改完保存，刷新网页即可。
     已有的 > ID: … 和行末的卡片 ID 注释用于关联学习进度，改词或移动板块时请一起保留。
     新板块可用 > ID: 自定义ID，新词条可在表格行尾加卡片 ID 注释（照已有词条的格式填写）。
@@ -336,6 +337,7 @@ html[data-theme="dark"] { color-scheme: dark; }
 #top-sync-button { width: 44px; padding: 0; color: var(--accent); }
 #top-sync-button:not(:disabled):hover { background: var(--accent-soft); }
 #top-sync-button:disabled { opacity: .65; }
+.due-actions button:disabled { opacity: .55; cursor: default; }
 .sync-symbol { display: block; width: 21px; height: 21px; flex: none; }
 @media (prefers-reduced-motion: no-preference) {
   #top-sync-button:disabled .sync-symbol { animation: sync-pulse .85s ease-in-out infinite alternate; }
@@ -600,6 +602,19 @@ html[data-theme="dark"] { color-scheme: dark; }
 | cheer / beautiful / sweet | 日常感叹词 | 夸赞、感叹 | <!--card:v1:cheer%20%2F%20beautiful%20%2F%20sweet-->
 | large latte half strength with 3 surge | 大杯拿铁半浓度，3泵糖浆 | 点单例句 | <!--card:v1:large%20latte%20half%20strength%20with%203%20surge-->
 | small cappuccino with extra shot | 小杯卡布奇诺，多加一份浓缩 | 点单例句 | <!--card:v1:small%20cappuccino%20with%20extra%20shot-->
+
+### 咖啡店口语
+> ID: coffee-ordering
+> 题型：口语
+> 提示：先用英语完整说出这次想表达的意思，再看参考说法。
+
+| 英文 | 中文翻译 | 注解 |
+| --- | --- | --- |
+| Could I get a grande iced latte with oat milk? | 点一杯中杯冰拿铁，换燕麦奶。 | grande 是星巴克的中杯。能说清杯型、冷热和奶类就算答对。 | <!--card:iced-oat-latte-->
+| Could I get a tall decaf Americano, please? | 礼貌地点一杯小杯低咖啡因美式。 | decaf 是去咖啡因的简称。 | <!--card:decaf-americano-->
+| I'd like a hot mocha with no whipped cream, please. | 点一杯热摩卡，去掉打发奶油。 | with no whipped cream 和 without whipped cream 都可以。 | <!--card:no-whip-mocha-->
+| Could you make that a venti and add an extra shot? | 把刚点的饮品换成大杯，再加一份浓缩。 | that 指刚点的饮品。extra shot 指额外一份浓缩。 | <!--card:venti-extra-shot-->
+| Can I get that to go, please? | 告诉店员刚点的东西要打包带走。 | to go 常见于美式英语。 | <!--card:to-go-->
 
 ## C3 American Breakfast 美式餐厅场景
 
@@ -931,19 +946,6 @@ html[data-theme="dark"] { color-scheme: dark; }
 | err / eerie | 引起恐惧的 | 形容词，诡异吓人 | <!--card:v1:err%20%2F%20eerie-->
 | Matcha | 抹茶 |  | <!--card:v1:Matcha-->
 </script>
-<script type="text/markdown" id="coffee-practice" data-name="场景口语" data-practice>
-# 场景口语
-## 咖啡店
-### 点单口语自测
-> ID: coffee-ordering
-| 英文 | 中文翻译 | 注解 |
-| --- | --- | --- |
-| Could I get a grande iced latte with oat milk? | 点一杯中杯冰拿铁，换燕麦奶。 | grande 是星巴克的中杯。能说清杯型、冷热和奶类就算答对。 | <!--card:iced-oat-latte-->
-| Could I get a tall decaf Americano, please? | 礼貌地点一杯小杯低咖啡因美式。 | decaf 是去咖啡因的简称。 | <!--card:decaf-americano-->
-| I'd like a hot mocha with no whipped cream, please. | 点一杯热摩卡，去掉打发奶油。 | with no whipped cream 和 without whipped cream 都可以。 | <!--card:no-whip-mocha-->
-| Could you make that a venti and add an extra shot? | 把刚点的饮品换成大杯，再加一份浓缩。 | that 指刚点的饮品。extra shot 指额外一份浓缩。 | <!--card:venti-extra-shot-->
-| Can I get that to go, please? | 告诉店员刚点的东西要打包带走。 | to go 常见于美式英语。 | <!--card:to-go-->
-</script>
 <!-- ==========================================================================
      ↑↑↑↑  词库到此结束，下面是网页本身的代码，不用改  ↑↑↑↑
      ========================================================================== -->
@@ -1069,9 +1071,11 @@ html[data-theme="dark"] { color-scheme: dark; }
   var chipsEl = document.getElementById('chips');
 
   var DATA = null;
+  var lastSceneStart = new WeakMap();
   var S = {
     group: null, queue: [], total: 0, learned: 0, flipped: false,
-    phase: 'loading', dir: 'mix', scene: null, log: Object.create(null)
+    phase: 'loading', dir: 'mix', scene: null, dueMode: null,
+    checkpoint: null, otherItems: [], log: Object.create(null)
   };
 
   /* ------------------------------------------------------------- 小工具 */
@@ -1114,7 +1118,7 @@ html[data-theme="dark"] { color-scheme: dark; }
       if (preview && preview.version === 2 && preview.items && preview.groups) {
         mergeProgress(preview);
         var settings = preview.settings || {};
-        ['theme', 'direction', 'testSyncRepo', 'rememberSyncToken'].forEach(function (key) {
+        ['theme', 'testSyncRepo', 'rememberSyncToken'].forEach(function (key) {
           if (Object.prototype.hasOwnProperty.call(settings, key)) { cache.settings[key] = settings[key]; }
         });
       }
@@ -1144,17 +1148,17 @@ html[data-theme="dark"] { color-scheme: dark; }
   function recordGroup(key) {
     var s = store();
     var g = s.groups[key] || (s.groups[key] = { runs: 0, lastAt: 0 });
-    g.runs++; g.lastAt = Date.now(); saveStore();
+    g.runs++; g.lastAt = Math.max(Date.now(), g.lastAt + 1);
   }
 
   function itemStat(item) {
     return store().items[item.key] || { ok: 0, fuzzy: 0, miss: 0, lastAt: 0, streak: 0, dueAt: 0 };
   }
 
-  function recordItem(item, level, firstTry) {
+  function recordItem(item, level, firstTry, deferSave) {
     var stat = itemStat(item);
     stat[level]++;
-    stat.lastAt = Date.now();
+    stat.lastAt = Math.max(Date.now(), stat.lastAt + 1);
     if (firstTry) {
       stat.streak = level === 'ok' ? Math.min(stat.streak + 1, INTERVALS.length) : 0;
       var date = new Date(stat.lastAt);
@@ -1163,7 +1167,7 @@ html[data-theme="dark"] { color-scheme: dark; }
       stat.dueAt = date.getTime();
     }
     store().items[item.key] = stat;
-    saveStore();
+    if (!deferSave) { saveStore(); }
   }
 
   function migrateLegacy(old) {
@@ -1313,7 +1317,7 @@ html[data-theme="dark"] { color-scheme: dark; }
     }
     function ensureGroup(name) {
       var ch = ensureChapter();
-      group = { name: name, chapter: ch.name, doc: docTitle, prompt: '', id: '', items: [] };
+      group = { name: name, chapter: ch.name, doc: docTitle, prompt: '', id: '', practice: false, items: [] };
       ch.groups.push(group);
       return group;
     }
@@ -1349,6 +1353,12 @@ html[data-theme="dark"] { color-scheme: dark; }
       if (groupId) {
         if (!group) { ensureGroup(chapter ? chapter.name : docTitle); }
         group.id = groupId[1];
+        continue;
+      }
+
+      if (/^>\s*题型\s*[:：]\s*口语$/.test(line)) {
+        if (!group) { ensureGroup(chapter ? chapter.name : docTitle); }
+        group.practice = true;
         continue;
       }
 
@@ -1410,7 +1420,6 @@ html[data-theme="dark"] { color-scheme: dark; }
         groupKeys.add(key);
         g.key = key;
         g.legacyKey = key === 'id:' + g.id && /^f0-g\d+$/.test(g.id) ? g.id : '';
-        g.practice = r.practice;
         var itemKeys = new Set();
         g.items.forEach(function (it) {
           var id = it.id || 'text:' + encodeURIComponent(it.en.toLowerCase());
@@ -1427,7 +1436,6 @@ html[data-theme="dark"] { color-scheme: dark; }
         });
         count += g.items.length;
         out.groups.push(g);
-        if (g.practice && !out.practice) { out.practice = g; }
       });
       out.docs.push({ file: r.file, title: parsed.title, chapters: parsed.chapters, items: count });
     });
@@ -1491,16 +1499,118 @@ html[data-theme="dark"] { color-scheme: dark; }
     var i = 0;
     DIRS.forEach(function (d, n) { if (d.id === S.dir) { i = n; } });
     S.dir = DIRS[(i + 1) % DIRS.length].id;
-    setSetting('direction', S.dir);
     updateDirButton();
     if (S.phase === 'card') {
       S.queue.forEach(function (c) { c.dir = c.group.practice ? 'zh2en' : cardDir(); });
       S.flipped = false;
+      if (S.dueMode && S.checkpoint === store().review) { saveReviewCheckpoint(); }
       renderCard();
     }
   }
 
   /* -------------------------------------------------------------- 复习 */
+
+  function reviewIsNewer(candidate, current) {
+    if (!candidate) { return false; }
+    if (!current) { return true; }
+    if (candidate.id === current.id && candidate.revision !== current.revision) {
+      return candidate.revision > current.revision;
+    }
+    if (candidate.updatedAt !== current.updatedAt) { return candidate.updatedAt > current.updatedAt; }
+    return JSON.stringify(candidate) > JSON.stringify(current);
+  }
+
+  function readReviewCheckpoint(value) {
+    if (!value || typeof value.id !== 'string' || !value.id ||
+        !validRecord(value, ['revision', 'updatedAt', 'total', 'learned']) ||
+        (value.mode !== 'group' && value.mode !== 'single') ||
+        (value.mode === 'group' ? typeof value.groupKey !== 'string' : value.groupKey !== null) ||
+        !Array.isArray(value.queue) || !Array.isArray(value.otherKeys) || !Array.isArray(value.log) ||
+        value.queue.length + value.learned !== value.total ||
+        !value.queue.every(function (card) {
+          return validRecord(card, ['miss', 'fuzzy']) && typeof card.key === 'string' &&
+            (card.dir === 'en2zh' || card.dir === 'zh2en');
+        }) ||
+        !value.otherKeys.every(function (key) { return typeof key === 'string'; }) ||
+        !value.log.every(function (row) {
+          return validRecord(row, ['ok', 'fuzzy', 'miss']) && typeof row.key === 'string';
+        })) {
+      return null;
+    }
+    return value;
+  }
+
+  function saveReviewCheckpoint() {
+    var previous = store().review;
+    var current = S.checkpoint;
+    var checkpoint = {
+      id: current ? current.id : (
+        typeof crypto.randomUUID === 'function' ? crypto.randomUUID() :
+          Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)
+      ),
+      revision: current ? current.revision + 1 : 1,
+      updatedAt: Math.max(Date.now(), previous ? previous.updatedAt + 1 : 0),
+      mode: S.dueMode,
+      groupKey: S.group ? S.group.key : null,
+      total: S.total,
+      learned: S.learned,
+      queue: S.queue.map(function (card) {
+        return { key: card.item.key, dir: card.dir, miss: card.miss, fuzzy: card.fuzzy };
+      }),
+      otherKeys: S.otherItems.map(function (item) { return item.key; }),
+      log: Object.keys(S.log).map(function (key) {
+        var row = S.log[key];
+        return { key: key, ok: row.ok, fuzzy: row.fuzzy, miss: row.miss };
+      })
+    };
+    store().review = checkpoint;
+    S.checkpoint = checkpoint;
+    saveStore();
+  }
+
+  function resumeDueReview() {
+    var checkpoint = readReviewCheckpoint(store().review);
+    if (!checkpoint || !checkpoint.queue.length) { showHome(false); return; }
+    var items = new Map();
+    DATA.groups.forEach(function (group) {
+      group.items.forEach(function (item) { items.set(item.key, { group: group, item: item }); });
+    });
+    var group = checkpoint.groupKey ? findGroup(checkpoint.groupKey) : null;
+    if ((checkpoint.mode === 'group' && !group) || checkpoint.queue.some(function (card) {
+      var entry = items.get(card.key);
+      return !entry || (group && entry.group !== group);
+    })) {
+      document.getElementById('resume-status').textContent = '本轮的词库已变更，已评分的进度仍保留，可以开始新一轮。';
+      return;
+    }
+
+    S.scene = null;
+    S.group = group;
+    S.dueMode = checkpoint.mode;
+    S.checkpoint = checkpoint;
+    S.phase = 'card';
+    S.flipped = false;
+    S.total = checkpoint.total;
+    S.learned = checkpoint.learned;
+    S.queue = checkpoint.queue.map(function (card) {
+      var entry = items.get(card.key);
+      return { item: entry.item, group: entry.group, dir: card.dir, miss: card.miss, fuzzy: card.fuzzy };
+    });
+    S.otherItems = checkpoint.otherKeys.map(function (key) { return items.get(key); })
+      .filter(function (entry) { return entry && entry.group === group; })
+      .map(function (entry) { return entry.item; });
+    S.log = Object.create(null);
+    checkpoint.log.forEach(function (row) {
+      var entry = items.get(row.key);
+      if (entry) {
+        S.log[row.key] = { en: entry.item.en, zh: entry.item.zh, ok: row.ok, fuzzy: row.fuzzy, miss: row.miss };
+      }
+    });
+    showReview();
+    renderCard();
+    window.scrollTo(0, 0);
+  }
+
 
   function dueCards(now) {
     var due = [];
@@ -1518,29 +1628,40 @@ html[data-theme="dark"] { color-scheme: dark; }
     S.phase = 'home';
     S.group = null;
     S.scene = null;
+    S.dueMode = null;
+    S.checkpoint = null;
+    S.otherItems = [];
     S.queue = [];
     showReview();
-    var count = dueCards(Date.now()).length;
-    var practiced = DATA.groups.filter(function (g) { return !g.practice; });
+    var due = dueCards(Date.now());
+    var count = due.length;
+    var groupCount = new Set(due.map(function (card) { return card.group.key; })).size;
+    var saved = readReviewCheckpoint(store().review);
+    var canResume = saved && saved.queue.length > 0;
+    var savedGroup = canResume && saved.groupKey ? findGroup(saved.groupKey) : null;
     var scenes = [];
     DATA.docs.forEach(function (doc) {
       doc.chapters.forEach(function (chapter) {
-        var groups = chapter.groups.filter(function (group) { return !group.practice; });
-        if (groups.length) { scenes.push({ name: chapter.name, groups: groups }); }
+        if (chapter.groups.length) { scenes.push({ name: chapter.name, groups: chapter.groups }); }
       });
     });
-    var done = practiced.filter(function (g) { return groupStat(g.key).runs > 0; }).length;
+    var done = DATA.groups.filter(function (g) { return groupStat(g.key).runs > 0; }).length;
     reviewEl.innerHTML =
       '<section class="panel cue">' +
         '<h1 class="cue-title" tabindex="-1">今日复习</h1>' +
-        '<p class="cue-prompt">' + (count ? '今天待复习 <strong>' + count + '</strong> 张卡片' : '今天没有到期的卡片') + '</p>' +
-        (!count ? '<p class="meta">练过的卡片到期后会出现在这里。</p>' : '') +
-        '<p class="meta">' + (count > BATCH_SIZE ? '每轮最多 ' + BATCH_SIZE + ' 张 · ' : '') +
-          '已复习板块 ' + done + ' / ' + practiced.length + '</p>' +
-        '<div class="actions wrap">' +
-          (count ? '<button class="primary" id="start-due" type="button">开始今日复习</button>' : '') +
-          (scenes.length ? '<button class="' + (count ? 'ghost' : 'primary') + '" id="start-scene" type="button">随机抽一个板块</button>' : '') +
-          (DATA.practice ? '<button class="ghost" id="start-practice" type="button">咖啡店口语自测</button>' : '') +
+        '<p class="cue-prompt">' + (count ? '今天到期 <strong>' + count + '</strong> 张卡片，分布在 ' +
+          groupCount + ' 个板块' : '今天没有到期的卡片') + '</p>' +
+        (!count ? '<p class="meta">练过的词和句子到期后会出现在这里。</p>' : '') +
+        '<p class="meta">已复习板块 ' + done + ' / ' + DATA.groups.length + '</p>' +
+        (canResume
+          ? '<p class="meta">' + (savedGroup ? esc(savedGroup.name) + ' · ' : '按单个复习 · ') +
+              '本轮剩 ' + saved.queue.length + ' 张</p>' +
+            '<div class="actions"><button class="primary" id="resume-due" type="button">继续上次复习</button></div>' +
+            '<p class="meta" id="resume-status" role="status"></p>'
+          : '') +
+        '<div class="actions wrap due-actions">' +
+          '<button class="' + (canResume ? 'ghost' : 'primary') + '" id="start-due-group" type="button"' + (count ? '' : ' disabled') + '>按板块复习</button>' +
+          '<button class="ghost" id="start-due" type="button"' + (count ? '' : ' disabled') + '>按单个复习</button>' +
         '</div>' +
       '</section>' + (scenes.length ?
         '<form id="scene-picker" class="panel scene-picker" aria-labelledby="scene-heading">' +
@@ -1555,20 +1676,17 @@ html[data-theme="dark"] { color-scheme: dark; }
             '<div><label class="search-label" for="group-select">板块</label>' +
               '<select id="group-select" class="search"></select></div>' +
           '</div>' +
-          '<div class="actions"><button class="primary" type="submit">开始所选复习</button></div>' +
+          '<div class="actions wrap">' +
+            '<button class="primary" type="submit">开始所选复习</button>' +
+            '<button class="ghost" id="start-scene" type="button">随机抽一个板块</button>' +
+          '</div>' +
         '</form>' : '');
     if (scenes.length) { bindScenePicker(scenes); }
-    var dueButton = document.getElementById('start-due');
-    if (dueButton) { dueButton.addEventListener('click', startDue); }
+    if (canResume) { document.getElementById('resume-due').addEventListener('click', resumeDueReview); }
+    document.getElementById('start-due').addEventListener('click', startDue);
+    document.getElementById('start-due-group').addEventListener('click', startDueGroup);
     var random = document.getElementById('start-scene');
     if (random) { random.addEventListener('click', function () { pickNew(false); }); }
-    var practice = document.getElementById('start-practice');
-    if (practice) {
-      practice.addEventListener('click', function () {
-        startGroup(DATA.practice);
-        startCards();
-      });
-    }
     if (moveFocus !== false) {
       reviewEl.querySelector('h1').focus({ preventScroll: true });
       window.scrollTo(0, 0);
@@ -1583,7 +1701,7 @@ html[data-theme="dark"] { color-scheme: dark; }
     function updateGroups() {
       var groups = scenes[sceneSelect.value].groups;
       var count = groups.reduce(function (total, group) { return total + group.items.length; }, 0);
-      groupSelect.innerHTML = '<option value="">整个场景（' + count + ' 张）</option>' +
+      groupSelect.innerHTML = '<option value="">整个场景 · 随机板块（' + count + ' 张）</option>' +
         groups.map(function (group, index) {
           return '<option value="' + index + '">' + esc(group.name) + '（' + group.items.length + ' 张）</option>';
         }).join('');
@@ -1595,9 +1713,27 @@ html[data-theme="dark"] { color-scheme: dark; }
       S.scene = scenes[sceneSelect.value];
       if (groupSelect.value !== '') { startGroup(S.scene.groups[groupSelect.value]); return; }
       S.group = null;
+      var groups = S.scene.groups;
+      var previous = lastSceneStart.get(groups) || groups[0];
+      var choices = groups.filter(function (group) { return group !== previous; });
+      var first = choices.length ? choices[Math.floor(Math.random() * choices.length)] : groups[0];
+      lastSceneStart.set(groups, first);
+
+      var remaining = groups.filter(function (group) { return group !== first; });
+      for (var i = remaining.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var group = remaining[i];
+        remaining[i] = remaining[j];
+        remaining[j] = group;
+      }
+
       var queue = [];
-      S.scene.groups.forEach(function (group) {
-        group.items.forEach(function (item) { queue.push(makeCard(group, item)); });
+      [first].concat(remaining).forEach(function (group, index) {
+        group.items.forEach(function (item) {
+          var card = makeCard(group, item);
+          card.sceneStep = index + 1;
+          queue.push(card);
+        });
       });
       beginCards(queue);
     });
@@ -1612,7 +1748,27 @@ html[data-theme="dark"] { color-scheme: dark; }
     var due = dueCards(Date.now()).slice(0, BATCH_SIZE);
     if (!due.length) { showHome(); return; }
     S.group = null;
+    S.scene = null;
+    S.dueMode = 'single';
+    S.checkpoint = null;
+    S.otherItems = [];
     beginCards(due.map(function (entry) { return makeCard(entry.group, entry.item); }));
+  }
+
+  function startDueGroup() {
+    var now = Date.now();
+    var due = dueCards(now);
+    if (!due.length) { showHome(); return; }
+    var group = due[0].group;
+    var scheduled = new Set(due.filter(function (entry) { return entry.group === group; })
+      .map(function (entry) { return entry.item.key; }));
+    S.group = group;
+    S.scene = null;
+    S.dueMode = 'group';
+    S.checkpoint = null;
+    S.otherItems = group.items.filter(function (item) { return !scheduled.has(item.key); });
+    beginCards(group.items.filter(function (item) { return scheduled.has(item.key); })
+      .map(function (item) { return makeCard(group, item); }));
   }
 
   function beginCards(queue) {
@@ -1622,15 +1778,14 @@ html[data-theme="dark"] { color-scheme: dark; }
     S.learned = 0;
     S.log = Object.create(null);
     S.flipped = false;
+    if (S.dueMode) { saveReviewCheckpoint(); }
     showReview();
     renderCard();
     window.scrollTo(0, 0);
   }
 
-
-
   function pickGroup(excludeKey) {
-    var all = S.scene ? S.scene.groups : DATA.groups.filter(function (g) { return !g.practice; });
+    var all = S.scene ? S.scene.groups : DATA.groups;
     if (!all.length) { return null; }
     var fresh = all.filter(function (g) { return groupStat(g.key).runs === 0; });
     var pool = fresh.length ? fresh : all.slice();
@@ -1643,6 +1798,9 @@ html[data-theme="dark"] { color-scheme: dark; }
 
   function startGroup(g) {
     if (!g) { return; }
+    S.dueMode = null;
+    S.checkpoint = null;
+    S.otherItems = [];
     S.group = g;
     S.phase = 'cue';
     showReview();
@@ -1718,7 +1876,8 @@ html[data-theme="dark"] { color-scheme: dark; }
     reviewEl.innerHTML =
       '<section class="panel cardpanel">' +
         '<div class="cardbar">' +
-          '<span>' + esc(card.group.name) + ' · 已认识 ' + S.learned + '/' + S.total + '</span>' +
+          '<span>' + (card.sceneStep ? '板块 ' + card.sceneStep + '/' + S.scene.groups.length + ' · ' : '') +
+            esc(card.group.name) + ' · 已认识 ' + S.learned + '/' + S.total + '</span>' +
           '<span>队列 ' + S.queue.length + (retry ? ' · 本轮第 ' + (retry + 1) + ' 次' : '') + '</span>' +
         '</div>' +
         '<progress class="bar" aria-label="本轮认识进度" value="' + S.learned + '" max="' + S.total + '"></progress>' +
@@ -1763,19 +1922,31 @@ html[data-theme="dark"] { color-scheme: dark; }
 
   function judge(level) {
     if (S.phase !== 'card' || !S.flipped) { return; }
+    if (S.dueMode && S.checkpoint !== store().review) { showHome(); return; }
     var card = S.queue.shift();
     if (!card) { return; }
 
     var rec = S.log[card.item.key] ||
       (S.log[card.item.key] = { en: card.item.en, zh: card.item.zh, ok: 0, fuzzy: 0, miss: 0 });
-    recordItem(card.item, level, !card.miss && !card.fuzzy);
+    recordItem(card.item, level, !card.miss && !card.fuzzy, true);
 
-    if (level === 'ok') { rec.ok++; S.learned++; }
-    else if (level === 'fuzzy') { card.fuzzy++; rec.fuzzy++; S.queue.splice(Math.min(3, S.queue.length), 0, card); }
-    else { card.miss++; rec.miss++; S.queue.push(card); }   // 忘记 → 本轮结束前必再考
+    if (level === 'ok') {
+      rec.ok++;
+      S.learned++;
+    } else {
+      card[level]++;
+      rec[level]++;
+      var end = S.queue.length;
+      if (S.scene && !S.group) {
+        var nextGroup = S.queue.findIndex(function (queued) { return queued.group !== card.group; });
+        if (nextGroup !== -1) { end = nextGroup; }
+      }
+      S.queue.splice(level === 'fuzzy' ? Math.min(3, end) : end, 0, card);
+    }
 
     S.flipped = false;
     if (!S.queue.length) { finishGroup(); return; }
+    if (S.dueMode) { saveReviewCheckpoint(); } else { saveStore(); }
     renderCard();
   }
 
@@ -1787,7 +1958,14 @@ html[data-theme="dark"] { color-scheme: dark; }
       var count = libList.querySelector('[data-group-key="' + encodeURIComponent(group.key) + '"]');
       if (count) { count.textContent = groupSummary(group); }
     });
+    if (S.dueMode) { saveReviewCheckpoint(); } else { saveStore(); }
     var title = S.group ? S.group.name : (S.scene ? S.scene.name : '今日复习');
+    var nextLabel = '';
+    if (S.dueMode && dueCards(Date.now()).length) {
+      nextLabel = S.dueMode === 'group' ? '继续按板块复习' : '继续按单个复习';
+    } else if (!S.dueMode && S.group) {
+      nextLabel = '再抽一个板块';
+    }
 
     var rows = Object.keys(S.log).map(function (k) { return S.log[k]; });
     var easy = rows.filter(function (r) { return r.miss === 0 && r.fuzzy === 0; }).length;
@@ -1808,19 +1986,30 @@ html[data-theme="dark"] { color-scheme: dark; }
                 '<span class="hr-bad">忘记 ' + r.miss + ' · 模糊 ' + r.fuzzy + '</span></div>';
             }).join('') + '</div>'
           : '') +
+        (S.dueMode === 'group' && S.otherItems.length ?
+          '<section class="hardlist review-context" aria-labelledby="review-context-title">' +
+            '<h2 class="label" id="review-context-title">本组其他词和句子（' + S.otherItems.length + '）</h2>' +
+            S.otherItems.map(function (item) {
+              return '<div class="hard-row"><span class="hr-en" lang="en">' + esc(item.en) + '</span>' +
+                '<span class="hr-zh">' + esc(item.zh) + '</span></div>';
+            }).join('') +
+          '</section>' : '') +
         '<div class="actions wrap">' +
-          (S.group
-            ? '<button class="primary" id="do-next" type="button">再抽一个板块</button>' +
-              '<button class="ghost" id="do-again" type="button">重学本组</button>'
-            : (!S.scene && dueCards(Date.now()).length
-              ? '<button class="primary" id="do-next" type="button">继续今日复习</button>' : '')) +
+          (nextLabel ? '<button class="primary" id="do-next" type="button">' + nextLabel + '</button>' : '') +
+          (S.group && !S.dueMode ? '<button class="ghost" id="do-again" type="button">重学本组</button>' : '') +
           '<button class="ghost" id="do-home" type="button">返回首页</button>' +
           '<button class="ghost" id="do-lib" type="button">看词库</button>' +
         '</div>' +
       '</section>';
 
     var next = document.getElementById('do-next');
-    if (next) { next.addEventListener('click', S.group ? function () { pickNew(true); } : startDue); }
+    if (next) {
+      next.addEventListener('click', function () {
+        if (S.dueMode === 'group') { startDueGroup(); }
+        else if (S.dueMode === 'single') { startDue(); }
+        else { pickNew(true); }
+      });
+    }
     var again = document.getElementById('do-again');
     if (again) { again.addEventListener('click', function () {
       if (S.group.practice) { startCards(); } else { startGroup(S.group); }
@@ -1961,9 +2150,8 @@ html[data-theme="dark"] { color-scheme: dark; }
   }
 
   function renderProgress() {
-    var groups = DATA.groups.filter(function (g) { return !g.practice; });
-    var done = groups.filter(function (g) { return groupStat(g.key).runs > 0; }).length;
-    progStat.textContent = '已复习板块 ' + done + ' / ' + groups.length +
+    var done = DATA.groups.filter(function (g) { return groupStat(g.key).runs > 0; }).length;
+    progStat.textContent = '已复习板块 ' + done + ' / ' + DATA.groups.length +
       ' · 今日待复习 ' + dueCards(Date.now()).length + ' 张';
   }
 
@@ -2063,16 +2251,13 @@ html[data-theme="dark"] { color-scheme: dark; }
     Array.prototype.forEach.call(blocks, function (b, i) {
       results.push({
         file: b.getAttribute('data-name') || (blocks.length > 1 ? '词库 ' + (i + 1) : '词库'),
-        text: b.textContent,
-        practice: b.hasAttribute('data-practice')
+        text: b.textContent
       });
     });
 
     DATA = buildData(results);
     initTheme();
     initMasks();
-    var direction = setting('direction', 'mix');
-    if (DIRS.some(function (d) { return d.id === direction; })) { S.dir = direction; }
     updateDirButton();
     showReview();
     if (DATA.groups.length && DATA.errors.length) {
@@ -2124,10 +2309,10 @@ html[data-theme="dark"] { color-scheme: dark; }
         if (e.key === '2') { judge('fuzzy'); return; }
         if (e.key === '3') { judge('ok'); return; }
       }
-      if (S.group && !S.group.practice && (e.key === 'r' || e.key === 'R')) { pickNew(true); }
+      if (S.group && !S.dueMode && !S.group.practice && (e.key === 'r' || e.key === 'R')) { pickNew(true); }
       return;
     }
-    if ((S.phase === 'home' || (S.group && !S.group.practice && (S.phase === 'cue' || S.phase === 'done'))) && (e.key === 'r' || e.key === 'R')) { pickNew(true); }
+    if ((S.phase === 'home' || (S.group && !S.dueMode && !S.group.practice && (S.phase === 'cue' || S.phase === 'done'))) && (e.key === 'r' || e.key === 'R')) { pickNew(true); }
   });
 
   window.addEventListener('hashchange', applyHash);
@@ -2210,6 +2395,10 @@ html[data-theme="dark"] { color-scheme: dark; }
         fields[type].forEach(function (field) { clean[type][key][field] = record[field]; });
       });
     });
+    if (data.review != null) {
+      clean.review = readReviewCheckpoint(data.review);
+      if (!clean.review) { throw new Error('云端续练记录格式不正确。'); }
+    }
     return clean;
   }
 
@@ -2253,7 +2442,13 @@ html[data-theme="dark"] { color-scheme: dark; }
 
       var upload = 0;
       var download = mergeProgress(readBackup(JSON.stringify(cloud)));
-      if (download && !saveStore()) { throw new Error('浏览器无法保存同步下来的进度。'); }
+      var reviewDownloaded = reviewIsNewer(cloud.review, store().review);
+      if (reviewDownloaded) { store().review = cloud.review; }
+      if ((download || reviewDownloaded) && !saveStore()) {
+        throw new Error('浏览器无法保存同步下来的进度。');
+      }
+      var reviewUploaded = reviewIsNewer(store().review, cloud.review);
+      if (reviewUploaded) { cloud.review = store().review; }
       ['groups', 'items'].forEach(function (type) {
         var local = store()[type];
         Object.keys(local).forEach(function (key) {
@@ -2265,7 +2460,13 @@ html[data-theme="dark"] { color-scheme: dark; }
         });
       });
 
-      if (!upload) { return download ? '同步成功，收到 ' + download + ' 条进度。' : '已检查，暂无进度需要同步。'; }
+      var updates = [];
+      if (upload) { updates.push('上传 ' + upload + ' 条进度'); }
+      if (download) { updates.push('收到 ' + download + ' 条进度'); }
+      if (reviewUploaded) { updates.push('已上传本轮复习位置'); }
+      if (reviewDownloaded) { updates.push('已收到本轮复习位置'); }
+      var result = updates.length ? '同步成功，' + updates.join('，') + '。' : '已检查，暂无进度需要同步。';
+      if (!upload && !reviewUploaded) { return result; }
       var payload = { message: 'Update learning progress', content: encodeProgress(JSON.stringify(cloud)) };
       if (sha) { payload.sha = sha; }
       var written = await request(file, {
@@ -2273,7 +2474,7 @@ html[data-theme="dark"] { color-scheme: dark; }
         headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
         body: JSON.stringify(payload)
       });
-      if (written.ok) { return '同步成功，上传 ' + upload + ' 条进度。'; }
+      if (written.ok) { return result; }
       if (written.status !== 409 && written.status !== 422) { throw githubError(written); }
       if (attempt === 2) { throw githubError(written); }
     }
@@ -2334,7 +2535,11 @@ html[data-theme="dark"] { color-scheme: dark; }
         result += ' 浏览器暂时无法记住令牌。';
       }
       showSyncStatus(result, fromTop, true);
-      if (settingsDialog.open) { syncNeedsRefresh = true; }
+      if (S.phase === 'card' && S.dueMode && S.checkpoint !== store().review) {
+        var inLibrary = reviewEl.hidden;
+        showHome(false);
+        if (inLibrary) { showLib(); }
+      } else if (settingsDialog.open) { syncNeedsRefresh = true; }
       else if (S.phase === 'home' && !reviewEl.hidden) { showHome(false); }
       renderProgress();
       libList.querySelectorAll('[data-group-key]').forEach(function (label) {
